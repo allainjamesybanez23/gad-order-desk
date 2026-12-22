@@ -1,0 +1,67 @@
+{
+  "name": "gad-order-desk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline Windows desktop order tracker and Messenger slip generator for GAD Lifestyle.",
+  "author": "GAD Lifestyle",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "start": "electron .",
+    "icons": "node scripts/icons.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "build": "npm run typecheck && npm run icons && vite build",
+    "build:exe": "npm run build && electron-builder --win portable --x64 --publish never",
+    "release:patch": "node scripts/release.mjs patch",
+    "release:minor": "node scripts/release.mjs minor",
+    "release:major": "node scripts/release.mjs major"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0",
+    "sharp": "^0.34.5",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.4.0"
+  },
+  "build": {
+    "appId": "com.gadlifestyle.orderdesk",
+    "productName": "GAD Order Desk",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "portable"
+      ],
+      "signtoolOptions": {
+        "signingHashAlgorithms": [
+          "sha256"
+        ]
+      }
+    },
+    "portable": {
+      "artifactName": "GAD-Order-Desk-v${version}.exe"
+    }
+  }
+}

@@ -1,0 +1,420 @@
+import { useMemo, useState } from "react";
+import { MessageSquareShare, Plus } from "lucide-react";
+import { OrderDeskDB, SIZES } from "../../shared/types";
+import { computeStats } from "../../shared/domain";
+
+interface OverviewViewProps {
+  db: OrderDeskDB;
+  onSelectDesign: (designId: string) => void;
+  onOpenMessengerAll: () => void;
+  onOpenNewDesign: () => void;
+}
+
+export function OverviewView({
+  db,
+  onSelectDesign,
+  onOpenMessengerAll,
+  onOpenNewDesign,
+}: OverviewViewProps) {
+  const stats = useMemo(() => computeStats(db), [db]);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="page-header">
+        <div>
+          <h2>All Active Orders</h2>
+          <p className="page-header-sub">
+            GAD Lifestyle · Grind All Day — Pick a design slip to log orders or generate a combined
+            Boss summary.
+          </p>
+        </div>
+
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="btn btn-ghost" onClick={onOpenNewDesign}>
+            <Plus size={14} /> Custom Design
+          </button>
+          <button type="button" className="btn" onClick={onOpenMessengerAll}>
+            <MessageSquareShare size={15} /> Copy for Messenger
+            {stats.unsentPieces > 0 && ` (${stats.unsentPieces} Unsent)`}
+          </button>
+        </div>
+      </div>
+
+      <section className="kpi-grid">
+        <div className="kpi-card">
+          <span className="kpi-label">Unsent to Boss</span>
+          <span className="kpi-value" style={{ color: "var(--accent)" }}>
+            {stats.unsentPieces}
+          </span>
+          <span className="kpi-sub">{stats.unsentOrders} orders ready to copy</span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Total Pieces</span>
+          <span className="kpi-value">{stats.allTimePieces}</span>
+          <span className="kpi-sub">{stats.allTimeOrders} orders logged</span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Unpaid Orders</span>
+          <span className="kpi-value" style={{ color: "#fbbf24" }}>
+            {stats.unpaidOrders}
+          </span>
+          <span className="kpi-sub">Awaiting payment</span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Not Yet Naabot</span>
+          <span className="kpi-value" style={{ color: "#93c5fd" }}>
+            {stats.notArrivedOrders}
+          </span>
+          <span className="kpi-sub">In production / transit</span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Unclaimed</span>
+          <span className="kpi-value">{stats.unclaimedOrders}</span>
+          <span className="kpi-sub">Ready or pending release</span>
+        </div>
+      </section>
+
+      <section>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 12,
+          }}
+        >
+          <h3 style={{ fontSize: "1.15rem" }}>Signature &amp; Custom Design Slips</h3>
+          <span style={{ fontSize: 12, color: "var(--dim)" }}>
+            Click any design to open its order slip
+          </span>
+        </div>
+
+        <div className="design-cards-grid">
+          {db.designs.map((design) => {
+            const activeBatches = db.batches.filter(
+              (b) => b.designId === design.id && b.status === "active"
+            );
+            const activeBatch =
+              activeBatches[activeBatches.length - 1] ??
+              db.batches.find((b) => b.designId === design.id);
+            const designOrders = db.orders.filter(
+              (o) => o.designId === design.id && o.batchId === activeBatch?.id
+            );
+            const activePieces = designOrders.reduce((s, o) => s + o.qty, 0);
+            const unsentPieces = designOrders
+              .filter((o) => !o.sentToBossAt)
+              .reduce((s, o) => s + o.qty, 0);
+
+            return (
+              <button
+                key={design.id}
+                type="button"
+                className="design-tile"
+                onClick={() => onSelectDesign(design.id)}
+              >
+                <span
+                  className="design-tile-bar"
+                  style={{ background: design.palette.accent }}
+                />
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    gap: 8,
+                    width: "100%",
+                  }}
+                >
+                  <strong style={{ fontSize: 15, lineHeight: 1.2 }}>{design.name}</strong>
+                  {unsentPieces > 0 && (
+                    <span
+                      className="nav-badge"
+                      style={{
+                        background: design.palette.accent,
+                        color: design.palette.accentFg,
+                      }}
+                    >
+                      {unsentPieces} new
+                    </span>
+                  )}
+                </div>
+
+                <span style={{ fontSize: 12, color: "var(--muted)" }}>
+                  {activeBatch?.name ?? "Batch 1"} · {design.note || "Active slip"}
+                </span>
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    fontSize: 12.5,
+                    paddingTop: 4,
+                    borderTop: "1px solid var(--line)",
+                    color: "var(--muted)",
+                  }}
+                >
+                  <span>
+                    <strong style={{ color: "var(--fg)" }}>{activePieces}</strong> pcs in batch
+                  </span>
+                  <span>{designOrders.length} orders</span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+interface StatsViewProps {
+  db: OrderDeskDB;
+  onSelectCustomer: (name: string) => void;
+}
+
+export function StatsAnalyticsView({ db, onSelectCustomer }: StatsViewProps) {
+  const stats = useMemo(() => computeStats(db), [db]);
+  const [sizeScope, setSizeScope] = useState<string>("all");
+
+  const maxDesignPieces = Math.max(1, ...stats.perDesign.map((d) => d.totalPieces));
+
+  const activeSizeCounts = useMemo(() => {
+    if (sizeScope === "all") return stats.overallSizes;
+    const found = stats.perDesign.find((d) => d.design.id === sizeScope);
+    return found ? found.sizeCounts : stats.overallSizes;
+  }, [sizeScope, stats]);
+
+  const activeSizeAccent = useMemo(() => {
+    if (sizeScope === "all") return "var(--accent)";
+    return stats.perDesign.find((d) => d.design.id === sizeScope)?.design.palette.accent ?? "var(--accent)";
+  }, [sizeScope, stats]);
+
+  const maxSizeCount = Math.max(1, ...SIZES.map((s) => activeSizeCounts[s] || 0));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="page-header">
+        <div>
+          <h2>Stats &amp; Analytics</h2>
+          <p className="page-header-sub">
+            Best-selling designs, size forecasting for restocks, repeat customers, and batch
+            performance.
+          </p>
+        </div>
+      </div>
+
+      {/* KPI Row */}
+      <section className="kpi-grid">
+        <div className="kpi-card">
+          <span className="kpi-label">All-Time Pieces</span>
+          <span className="kpi-value">{stats.allTimePieces}</span>
+          <span className="kpi-sub">{stats.allTimeOrders} total orders</span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">This Month</span>
+          <span className="kpi-value" style={{ color: "var(--accent)" }}>
+            {stats.thisMonthPieces}
+          </span>
+          <span className="kpi-sub">{stats.thisMonthOrders} orders this month</span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Pending Payment</span>
+          <span className="kpi-value" style={{ color: "#fbbf24" }}>
+            {stats.unpaidOrders}
+          </span>
+          <span className="kpi-sub">Unpaid orders</span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Not Yet Naabot</span>
+          <span className="kpi-value" style={{ color: "#93c5fd" }}>
+            {stats.notArrivedOrders}
+          </span>
+          <span className="kpi-sub">Awaiting arrival</span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Unclaimed</span>
+          <span className="kpi-value">{stats.unclaimedOrders}</span>
+          <span className="kpi-sub">Not yet claimed</span>
+        </div>
+      </section>
+
+      <div className="grid-2">
+        {/* Orders per Design Bar Chart + Ranking */}
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h3 style={{ fontSize: "1.1rem" }}>Best-Selling Designs</h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {stats.perDesign.map((item, idx) => (
+              <div key={item.design.id} className="bar-row">
+                <div
+                  style={{
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    fontWeight: 600,
+                  }}
+                  title={item.design.name}
+                >
+                  <span style={{ color: "var(--dim)", marginRight: 6 }}>#{idx + 1}</span>
+                  {item.design.name}
+                </div>
+                <div className="bar-track">
+                  <div
+                    className="bar-fill"
+                    style={{
+                      width: `${Math.round((item.totalPieces / maxDesignPieces) * 100)}%`,
+                      background: item.design.palette.accent,
+                    }}
+                  />
+                </div>
+                <strong style={{ textAlign: "right" }}>{item.totalPieces} pcs</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Size Distribution Forecast */}
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 10,
+              flexWrap: "wrap",
+            }}
+          >
+            <h3 style={{ fontSize: "1.1rem" }}>Size Distribution</h3>
+            <select
+              className="select"
+              style={{ padding: "5px 10px", fontSize: 12.5 }}
+              value={sizeScope}
+              onChange={(e) => setSizeScope(e.target.value)}
+              aria-label="Size breakdown design filter"
+            >
+              <option value="all">Overall (All Designs)</option>
+              {db.designs.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="size-bars">
+            {SIZES.map((s) => {
+              const count = activeSizeCounts[s] || 0;
+              const pct = count === 0 ? 0 : Math.max(8, Math.round((count / maxSizeCount) * 100));
+              return (
+                <div key={s} className="size-col">
+                  <span className="size-col-val">{count}</span>
+                  <div className="size-col-bar-wrap">
+                    <div
+                      className="size-col-bar"
+                      style={{ height: `${pct}%`, background: activeSizeAccent }}
+                    />
+                  </div>
+                  <span className="size-col-lbl">{s}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+
+      <div className="grid-2">
+        {/* Top / Repeat Customers Leaderboard */}
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <h3 style={{ fontSize: "1.1rem" }}>Top &amp; Repeat Customers</h3>
+          {stats.topCustomers.length === 0 ? (
+            <span style={{ color: "var(--muted)" }}>No customers logged yet.</span>
+          ) : (
+            <div className="table-scroll">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Customer</th>
+                    <th>Pieces</th>
+                    <th>Orders</th>
+                    <th>Designs</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.topCustomers.slice(0, 12).map((c, idx) => (
+                    <tr key={c.key}>
+                      <td style={{ color: "var(--dim)" }}>{idx + 1}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="customer-link"
+                          onClick={() => onSelectCustomer(c.name)}
+                        >
+                          {c.name}
+                        </button>
+                      </td>
+                      <td>
+                        <strong>{c.totalPieces}</strong>
+                      </td>
+                      <td>{c.orderCount}</td>
+                      <td style={{ color: "var(--muted)", fontSize: 12 }}>
+                        {c.designs.join(", ")}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Batch-over-Batch History per Design */}
+        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <h3 style={{ fontSize: "1.1rem" }}>Batch-over-Batch History</h3>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {stats.perDesign
+              .filter((d) => d.totalPieces > 0 || d.batches.length > 1)
+              .map((item) => (
+                <div
+                  key={item.design.id}
+                  style={{
+                    paddingBottom: 10,
+                    borderBottom: "1px solid var(--line)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span
+                      className="design-swatch"
+                      style={{ background: item.design.palette.accent }}
+                    />
+                    <strong>{item.design.name}</strong>
+                    <span style={{ fontSize: 12, color: "var(--dim)" }}>
+                      ({item.totalPieces} pcs total)
+                    </span>
+                  </div>
+                  <div className="pill-group">
+                    {item.batches.map((b) => (
+                      <span key={b.batch.id} className="size-chip">
+                        {b.batch.name}: <strong>{b.pieces} pcs</strong>
+                        <span style={{ color: "var(--dim)", marginLeft: 3 }}>
+                          ({b.paidCount}/{b.orderCount} paid)
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            {stats.allTimeOrders === 0 && (
+              <span style={{ color: "var(--muted)" }}>
+                Batch comparisons appear automatically as you log orders across batches.
+              </span>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
