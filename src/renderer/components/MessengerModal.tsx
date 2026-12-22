@@ -6,6 +6,7 @@ import {
   OrderDeskDB,
 } from "../../shared/types";
 import { generateMessengerText } from "../../shared/domain";
+import { useDialogA11y } from "./DrawersAndModals";
 
 interface MessengerModalProps {
   db: OrderDeskDB;
@@ -34,6 +35,7 @@ export function MessengerModal({
   onCopyText,
   onMarkSent,
 }: MessengerModalProps) {
+  useDialogA11y(onClose);
   const canUseCurrentBatch = Boolean(currentDesignId && currentBatchId);
   const [scope, setScope] = useState<MessengerScope>(
     initialScope === "current-batch" && !canUseCurrentBatch ? "all-unsent" : initialScope
@@ -101,27 +103,34 @@ export function MessengerModal({
 
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="messenger-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div>
-            <h3>Copy for Messenger</h3>
+            <h3 id="messenger-modal-title">Copy for Messenger</h3>
             <span className="sub-note">
               Clean plain-text order slip ready to paste straight to Facebook Messenger.
             </span>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
         {/* Scope Selector */}
         <div className="field">
           <label>Scope</label>
-          <div className="pill-group">
+          <div className="pill-group" role="group" aria-label="Select scope">
             {canUseCurrentBatch && (
               <button
                 type="button"
                 className={`choice-pill ${scope === "current-batch" ? "selected" : ""}`}
+                aria-pressed={scope === "current-batch"}
                 onClick={() => setScope("current-batch")}
               >
                 Current Design Batch
@@ -130,6 +139,7 @@ export function MessengerModal({
             <button
               type="button"
               className={`choice-pill ${scope === "selected-designs" ? "selected" : ""}`}
+              aria-pressed={scope === "selected-designs"}
               onClick={() => setScope("selected-designs")}
             >
               Selected Designs
@@ -137,6 +147,7 @@ export function MessengerModal({
             <button
               type="button"
               className={`choice-pill ${scope === "all-unsent" ? "selected" : ""}`}
+              aria-pressed={scope === "all-unsent"}
               onClick={() => setScope("all-unsent")}
             >
               All Unsent Orders
@@ -147,7 +158,7 @@ export function MessengerModal({
         {scope === "selected-designs" && (
           <div className="field">
             <label>Choose Designs (Active Batches)</label>
-            <div className="pill-group">
+            <div className="pill-group" role="group" aria-label="Choose designs">
               {db.designs.map((d) => {
                 const selected = selectedDesignIds.includes(d.id);
                 return (
@@ -155,6 +166,7 @@ export function MessengerModal({
                     key={d.id}
                     type="button"
                     className={`choice-pill ${selected ? "selected" : ""}`}
+                    aria-pressed={selected}
                     onClick={() => toggleDesign(d.id)}
                   >
                     {d.name}
@@ -169,10 +181,11 @@ export function MessengerModal({
         <div className="entry-row" style={{ justifyContent: "space-between" }}>
           <div className="field">
             <label>Message Format</label>
-            <div className="pill-group">
+            <div className="pill-group" role="group" aria-label="Message format">
               <button
                 type="button"
                 className={`choice-pill ${format === "compact" ? "selected" : ""}`}
+                aria-pressed={format === "compact"}
                 onClick={() => setFormat("compact")}
               >
                 Compact Summary (Boss View)
@@ -180,6 +193,7 @@ export function MessengerModal({
               <button
                 type="button"
                 className={`choice-pill ${format === "detailed" ? "selected" : ""}`}
+                aria-pressed={format === "detailed"}
                 onClick={() => setFormat("detailed")}
               >
                 Detailed with Names
@@ -189,12 +203,13 @@ export function MessengerModal({
 
           <div className="field">
             <label>Duplicate Protection</label>
-            <div className="pill-group">
+            <div className="pill-group" role="group" aria-label="Duplicate protection">
               <button
                 type="button"
                 className={`choice-pill ${
                   scope === "all-unsent" || unsentOnly ? "selected" : ""
                 }`}
+                aria-pressed={scope === "all-unsent" || unsentOnly}
                 onClick={() => setUnsentOnly(true)}
               >
                 Unsent Only
@@ -204,6 +219,7 @@ export function MessengerModal({
                 className={`choice-pill ${
                   scope !== "all-unsent" && !unsentOnly ? "selected" : ""
                 }`}
+                aria-pressed={scope !== "all-unsent" && !unsentOnly}
                 disabled={scope === "all-unsent"}
                 onClick={() => setUnsentOnly(false)}
               >

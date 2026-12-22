@@ -50,7 +50,7 @@ export function OverviewView({
         </div>
         <div className="kpi-card">
           <span className="kpi-label">My Commission</span>
-          <span className="kpi-value" style={{ color: "#86efac" }}>
+          <span className="kpi-value" style={{ color: "var(--ok-fg)" }}>
             {formatPeso(stats.money.commission)}
           </span>
           <span className="kpi-sub">
@@ -67,7 +67,7 @@ export function OverviewView({
         </div>
         <div className="kpi-card">
           <span className="kpi-label">Unpaid Orders</span>
-          <span className="kpi-value" style={{ color: "#fbbf24" }}>
+          <span className="kpi-value" style={{ color: "var(--warn-fg)" }}>
             {stats.unpaidOrders}
           </span>
           <span className="kpi-sub">
@@ -76,7 +76,7 @@ export function OverviewView({
         </div>
         <div className="kpi-card">
           <span className="kpi-label">Not Yet Naabot</span>
-          <span className="kpi-value" style={{ color: "#93c5fd" }}>
+          <span className="kpi-value" style={{ color: "var(--info-fg)" }}>
             {stats.notArrivedOrders}
           </span>
           <span className="kpi-sub">In production / transit</span>
@@ -169,9 +169,12 @@ export function OverviewView({
                   }}
                 >
                   <span>
-                    <strong style={{ color: "var(--fg)" }}>{activePieces}</strong> pcs in batch
+                    <strong style={{ color: "var(--fg)" }}>{activePieces}</strong>{" "}
+                    {activePieces === 1 ? "pc" : "pcs"} in batch
                   </span>
-                  <span>{designOrders.length} orders</span>
+                  <span>
+                    {designOrders.length} {designOrders.length === 1 ? "order" : "orders"}
+                  </span>
                 </div>
               </button>
             );
@@ -210,6 +213,7 @@ export function StatsAnalyticsView({
   }, [sizeScope, stats]);
 
   const maxSizeCount = Math.max(1, ...SIZES.map((s) => activeSizeCounts[s] || 0));
+  const totalScopedSizePieces = SIZES.reduce((sum, s) => sum + (activeSizeCounts[s] || 0), 0);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -300,7 +304,7 @@ export function StatsAnalyticsView({
         <div className="kpi-grid">
           <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
             <span className="kpi-label">My Total Commission</span>
-            <span className="kpi-value" style={{ color: "#86efac" }}>
+            <span className="kpi-value" style={{ color: "var(--ok-fg)" }}>
               {formatPeso(stats.money.commission)}
             </span>
             <span className="kpi-sub">
@@ -352,14 +356,14 @@ export function StatsAnalyticsView({
         </div>
         <div className="kpi-card">
           <span className="kpi-label">Pending Payment</span>
-          <span className="kpi-value" style={{ color: "#fbbf24" }}>
+          <span className="kpi-value" style={{ color: "var(--warn-fg)" }}>
             {stats.unpaidOrders}
           </span>
           <span className="kpi-sub">Unpaid orders</span>
         </div>
         <div className="kpi-card">
           <span className="kpi-label">Not Yet Naabot</span>
-          <span className="kpi-value" style={{ color: "#93c5fd" }}>
+          <span className="kpi-value" style={{ color: "var(--info-fg)" }}>
             {stats.notArrivedOrders}
           </span>
           <span className="kpi-sub">Awaiting arrival</span>
@@ -373,49 +377,64 @@ export function StatsAnalyticsView({
 
       <div className="grid-2">
         {/* Orders per Design Bar Chart + Ranking */}
-        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <section
+          className="card"
+          aria-label="Best-selling designs chart"
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
           <h3 style={{ fontSize: "1.1rem" }}>Best-Selling Designs</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {stats.perDesign.map((item, idx) => (
-              <div
-                key={item.design.id}
-                className="bar-row"
-                style={{ gridTemplateColumns: "160px 1fr 122px" }}
-              >
+            {stats.perDesign.map((item, idx) => {
+              const ratio = item.totalPieces === 0 ? 0 : item.totalPieces / maxDesignPieces;
+              const share =
+                stats.allTimePieces > 0
+                  ? Math.round((item.totalPieces / stats.allTimePieces) * 100)
+                  : 0;
+              return (
                 <div
-                  style={{
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    fontWeight: 600,
-                  }}
-                  title={item.design.name}
+                  key={item.design.id}
+                  className="bar-row"
+                  title={`${item.design.name}: ${item.totalPieces} pcs (${share}% of total) · ${formatPeso(item.money.commission)} commission`}
                 >
-                  <span style={{ color: "var(--dim)", marginRight: 6 }}>#{idx + 1}</span>
-                  {item.design.name}
-                </div>
-                <div className="bar-track">
                   <div
-                    className="bar-fill"
                     style={{
-                      width: `${Math.round((item.totalPieces / maxDesignPieces) * 100)}%`,
-                      background: item.design.palette.accent,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                      fontWeight: 600,
                     }}
-                  />
+                    title={item.design.name}
+                  >
+                    <span style={{ color: "var(--dim)", marginRight: 6 }}>#{idx + 1}</span>
+                    {item.design.name}
+                  </div>
+                  <div className="bar-track" aria-hidden="true">
+                    <div
+                      className="bar-fill"
+                      style={{
+                        transform: `scaleX(${ratio})`,
+                        background: item.design.palette.accent,
+                      }}
+                    />
+                  </div>
+                  <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <strong>{item.totalPieces} pcs</strong>
+                    <span style={{ color: "var(--ok-fg)", fontSize: 11.5, marginLeft: 6 }}>
+                      {formatPeso(item.money.commission)}
+                    </span>
+                  </div>
                 </div>
-                <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                  <strong>{item.totalPieces} pcs</strong>
-                  <span style={{ color: "#86efac", fontSize: 11.5, marginLeft: 6 }}>
-                    {formatPeso(item.money.commission)}
-                  </span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
         {/* Size Distribution Forecast */}
-        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <section
+          className="card"
+          aria-label="Size distribution chart"
+          style={{ display: "flex", flexDirection: "column", gap: 14 }}
+        >
           <div
             style={{
               display: "flex",
@@ -445,14 +464,26 @@ export function StatsAnalyticsView({
           <div className="size-bars">
             {SIZES.map((s) => {
               const count = activeSizeCounts[s] || 0;
-              const pct = count === 0 ? 0 : Math.max(8, Math.round((count / maxSizeCount) * 100));
+              const ratio = count === 0 ? 0 : Math.max(0.08, count / maxSizeCount);
+              const share =
+                totalScopedSizePieces > 0
+                  ? Math.round((count / totalScopedSizePieces) * 100)
+                  : 0;
               return (
-                <div key={s} className="size-col">
+                <div
+                  key={s}
+                  className="size-col"
+                  title={`${s}: ${count} pcs (${share}%)`}
+                  aria-label={`Size ${s}: ${count} pieces (${share}%)`}
+                >
                   <span className="size-col-val">{count}</span>
-                  <div className="size-col-bar-wrap">
+                  <div className="size-col-bar-wrap" aria-hidden="true">
                     <div
                       className="size-col-bar"
-                      style={{ height: `${pct}%`, background: activeSizeAccent }}
+                      style={{
+                        transform: `scaleY(${ratio})`,
+                        background: activeSizeAccent,
+                      }}
                     />
                   </div>
                   <span className="size-col-lbl">{s}</span>
@@ -540,7 +571,7 @@ export function StatsAnalyticsView({
                     {item.batches.map((b) => (
                       <span key={b.batch.id} className="size-chip">
                         {b.batch.name}: <strong>{b.pieces} pcs</strong>
-                        <span style={{ color: "#86efac", marginLeft: 4 }}>
+                        <span style={{ color: "var(--ok-fg)", marginLeft: 4 }}>
                           {formatPeso(b.money.commission)}
                         </span>
                         <span style={{ color: "var(--dim)", marginLeft: 4 }}>

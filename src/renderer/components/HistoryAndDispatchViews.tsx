@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { Copy, RotateCcw, Search, Send, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, RotateCcw, Search, Send, Trash2 } from "lucide-react";
 import { Order, OrderDeskDB, SIZES } from "../../shared/types";
 import { formatDateTime } from "../../shared/domain";
+
+type SortKey = "createdAt" | "customerName" | "design" | "size" | "qty" | "paid";
 
 interface HistoryViewProps {
   db: OrderDeskDB;
@@ -27,6 +29,17 @@ export function OrderHistoryView({
   const [naabotFilter, setNaabotFilter] = useState("all");
   const [claimedFilter, setClaimedFilter] = useState("all");
   const [sentFilter, setSentFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<SortKey>("createdAt");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  function toggleSort(key: SortKey) {
+    if (sortBy === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortDir(key === "createdAt" || key === "qty" ? "desc" : "asc");
+    }
+  }
 
   const designMap = useMemo(() => new Map(db.designs.map((d) => [d.id, d])), [db.designs]);
   const batchMap = useMemo(() => new Map(db.batches.map((b) => [b.id, b])), [db.batches]);
@@ -75,7 +88,19 @@ export function OrderHistoryView({
         }
         return true;
       })
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => {
+        const dir = sortDir === "asc" ? 1 : -1;
+        if (sortBy === "customerName") return a.customerName.localeCompare(b.customerName) * dir;
+        if (sortBy === "design") {
+          const da = designMap.get(a.designId)?.name ?? "";
+          const dbName = designMap.get(b.designId)?.name ?? "";
+          return da.localeCompare(dbName) * dir;
+        }
+        if (sortBy === "size") return (SIZES.indexOf(a.size) - SIZES.indexOf(b.size)) * dir;
+        if (sortBy === "qty") return (a.qty - b.qty) * dir;
+        if (sortBy === "paid") return (Number(a.paid) - Number(b.paid)) * dir;
+        return a.createdAt.localeCompare(b.createdAt) * dir;
+      });
   }, [
     db.orders,
     query,
@@ -88,6 +113,8 @@ export function OrderHistoryView({
     claimedFilter,
     sentFilter,
     designMap,
+    sortBy,
+    sortDir,
   ]);
 
   const totalPieces = filtered.reduce((sum, o) => sum + o.qty, 0);
@@ -256,16 +283,81 @@ export function OrderHistoryView({
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Customer</th>
-                  <th>Design / Batch</th>
-                  <th>Size</th>
-                  <th>Qty</th>
+                  {(
+                    [
+                      ["customerName", "Customer"],
+                      ["design", "Design / Batch"],
+                      ["size", "Size"],
+                      ["qty", "Qty"],
+                    ] as [SortKey, string][]
+                  ).map(([key, label]) => (
+                    <th
+                      key={key}
+                      aria-sort={
+                        sortBy === key ? (sortDir === "asc" ? "ascending" : "descending") : "none"
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="sort-btn"
+                        onClick={() => toggleSort(key)}
+                      >
+                        {label}
+                        {sortBy === key &&
+                          (sortDir === "asc" ? (
+                            <ArrowUp size={12} aria-hidden="true" />
+                          ) : (
+                            <ArrowDown size={12} aria-hidden="true" />
+                          ))}
+                      </button>
+                    </th>
+                  ))}
                   <th>Variant</th>
                   <th>Area</th>
-                  <th>Paid</th>
+                  <th
+                    aria-sort={
+                      sortBy === "paid" ? (sortDir === "asc" ? "ascending" : "descending") : "none"
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="sort-btn"
+                      onClick={() => toggleSort("paid")}
+                    >
+                      Paid
+                      {sortBy === "paid" &&
+                        (sortDir === "asc" ? (
+                          <ArrowUp size={12} aria-hidden="true" />
+                        ) : (
+                          <ArrowDown size={12} aria-hidden="true" />
+                        ))}
+                    </button>
+                  </th>
                   <th>Naabot</th>
                   <th>Claimed</th>
-                  <th>Boss</th>
+                  <th
+                    aria-sort={
+                      sortBy === "createdAt"
+                        ? sortDir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="sort-btn"
+                      onClick={() => toggleSort("createdAt")}
+                    >
+                      Boss
+                      {sortBy === "createdAt" &&
+                        (sortDir === "asc" ? (
+                          <ArrowUp size={12} aria-hidden="true" />
+                        ) : (
+                          <ArrowDown size={12} aria-hidden="true" />
+                        ))}
+                    </button>
+                  </th>
                   <th></th>
                 </tr>
               </thead>
@@ -316,6 +408,7 @@ export function OrderHistoryView({
                         <button
                           type="button"
                           className={`status-pill ${o.paid ? "paid" : ""}`}
+                          aria-pressed={o.paid}
                           onClick={() => onUpdateOrder(o.id, { paid: !o.paid })}
                         >
                           {o.paid ? "Paid" : "Unpaid"}
@@ -325,6 +418,7 @@ export function OrderHistoryView({
                         <button
                           type="button"
                           className={`status-pill ${o.naabot ? "naabot" : ""}`}
+                          aria-pressed={o.naabot}
                           onClick={() => onUpdateOrder(o.id, { naabot: !o.naabot })}
                         >
                           {o.naabot ? "Naabot" : "Pending"}
@@ -334,6 +428,7 @@ export function OrderHistoryView({
                         <button
                           type="button"
                           className={`status-pill ${o.claimed ? "claimed" : ""}`}
+                          aria-pressed={o.claimed}
                           onClick={() => onUpdateOrder(o.id, { claimed: !o.claimed })}
                         >
                           {o.claimed ? "Claimed" : "Unclaimed"}
@@ -345,7 +440,7 @@ export function OrderHistoryView({
                             className="status-pill sent"
                             title={formatDateTime(o.sentToBossAt)}
                           >
-                            <Send size={10} /> Sent
+                            <Send size={10} aria-hidden="true" /> Sent
                           </span>
                         ) : (
                           <span className="status-pill unsent">Unsent</span>
@@ -357,8 +452,9 @@ export function OrderHistoryView({
                           className="icon-btn danger"
                           onClick={() => onDeleteOrder(o.id)}
                           title="Delete order"
+                          aria-label={`Delete order for ${o.customerName}`}
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </td>
                     </tr>

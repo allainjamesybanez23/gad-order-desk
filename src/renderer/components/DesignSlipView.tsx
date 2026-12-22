@@ -28,6 +28,7 @@ import {
   isLightHex,
   summarizeOrders,
 } from "../../shared/domain";
+import { useDialogA11y } from "./DrawersAndModals";
 
 interface DesignSlipViewProps {
   design: Design;
@@ -287,7 +288,7 @@ export function DesignSlipView({
           </span>
           <span>
             My Comm:{" "}
-            <strong style={{ color: "#86efac" }}>{formatPeso(money.commission)}</strong>
+            <strong style={{ color: "var(--ok-fg)" }}>{formatPeso(money.commission)}</strong>
           </span>
         </div>
       </section>
@@ -323,6 +324,7 @@ export function DesignSlipView({
                   key={s}
                   type="button"
                   className={`choice-pill ${size === s ? "selected" : ""}`}
+                  aria-pressed={size === s}
                   onClick={() => setSize(s)}
                 >
                   {s}
@@ -348,7 +350,7 @@ export function DesignSlipView({
         <div className="entry-row">
           <div className="field">
             <label>Garment / Variant</label>
-            <div className="pill-group">
+            <div className="pill-group" role="group" aria-label="Select garment or variant">
               {VARIANT_PRESETS.map((preset) => (
                 <button
                   key={preset}
@@ -356,6 +358,7 @@ export function DesignSlipView({
                   className={`choice-pill ${
                     variant.toLowerCase() === preset.toLowerCase() ? "selected" : ""
                   }`}
+                  aria-pressed={variant.toLowerCase() === preset.toLowerCase()}
                   onClick={() => setVariant(preset)}
                 >
                   {preset}
@@ -409,27 +412,30 @@ export function DesignSlipView({
           className="entry-row"
           style={{ justifyContent: "space-between", alignItems: "center", paddingTop: 2 }}
         >
-          <div className="pill-group">
+          <div className="pill-group" role="group" aria-label="Order status toggles">
             <button
               type="button"
               className={`toggle-pill ${paid ? "on-paid" : ""}`}
+              aria-pressed={paid}
               onClick={() => setPaid((v) => !v)}
             >
-              <Check size={13} /> Paid
+              <Check size={13} aria-hidden="true" /> Paid
             </button>
             <button
               type="button"
               className={`toggle-pill ${naabot ? "on-naabot" : ""}`}
+              aria-pressed={naabot}
               onClick={() => setNaabot((v) => !v)}
             >
-              <Check size={13} /> Naabot
+              <Check size={13} aria-hidden="true" /> Naabot
             </button>
             <button
               type="button"
               className={`toggle-pill ${claimed ? "on-claimed" : ""}`}
+              aria-pressed={claimed}
               onClick={() => setClaimed((v) => !v)}
             >
-              <Check size={13} /> Claimed
+              <Check size={13} aria-hidden="true" /> Claimed
             </button>
           </div>
 
@@ -498,6 +504,7 @@ export function DesignSlipView({
                       <button
                         type="button"
                         className={`status-pill ${order.paid ? "paid" : ""}`}
+                        aria-pressed={order.paid}
                         onClick={() => onUpdateOrder(order.id, { paid: !order.paid })}
                       >
                         {order.paid ? "Paid" : "Unpaid"}
@@ -507,6 +514,7 @@ export function DesignSlipView({
                       <button
                         type="button"
                         className={`status-pill ${order.naabot ? "naabot" : ""}`}
+                        aria-pressed={order.naabot}
                         onClick={() => onUpdateOrder(order.id, { naabot: !order.naabot })}
                       >
                         {order.naabot ? "Naabot" : "Pending"}
@@ -516,6 +524,7 @@ export function DesignSlipView({
                       <button
                         type="button"
                         className={`status-pill ${order.claimed ? "claimed" : ""}`}
+                        aria-pressed={order.claimed}
                         onClick={() => onUpdateOrder(order.id, { claimed: !order.claimed })}
                       >
                         {order.claimed ? "Claimed" : "Unclaimed"}
@@ -527,7 +536,7 @@ export function DesignSlipView({
                           className="status-pill sent"
                           title={`Sent ${formatDateTime(order.sentToBossAt)}`}
                         >
-                          <Send size={10} /> Sent
+                          <Send size={10} aria-hidden="true" /> Sent
                         </span>
                       ) : (
                         <span className="status-pill unsent">Unsent</span>
@@ -539,17 +548,19 @@ export function DesignSlipView({
                         className="icon-btn"
                         onClick={() => setEditingOrder(order)}
                         title="Edit order"
+                        aria-label={`Edit order for ${order.customerName}`}
                         style={{ marginRight: 6 }}
                       >
-                        <Edit3 size={14} />
+                        <Edit3 size={14} aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         className="icon-btn danger"
                         onClick={() => onDeleteOrder(order.id)}
                         title="Delete order"
+                        aria-label={`Delete order for ${order.customerName}`}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} aria-hidden="true" />
                       </button>
                     </td>
                   </tr>
@@ -587,6 +598,7 @@ function EditOrderModal({
   onClose: () => void;
   onSave: (patch: Partial<Order>) => void;
 }) {
+  useDialogA11y(onClose);
   const [customerName, setCustomerName] = useState(order.customerName);
   const [size, setSize] = useState<SizeCode>(order.size);
   const [qty, setQty] = useState(order.qty);
@@ -617,27 +629,42 @@ function EditOrderModal({
 
   return (
     <div className="overlay" onClick={onClose}>
-      <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+      <form
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-order-title"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={submit}
+      >
         <div className="modal-header">
-          <h3>Edit Order</h3>
-          <button type="button" className="icon-btn" onClick={onClose}>
-            <X size={16} />
+          <h3 id="edit-order-title">Edit Order</h3>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            aria-label="Close edit order modal"
+          >
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
         <div className="entry-row">
           <div className="field" style={{ flex: "2 1 220px" }}>
-            <label>Customer Name</label>
+            <label htmlFor="edit-customer">Customer Name</label>
             <input
+              id="edit-customer"
               className="input"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
+              autoFocus
               required
             />
           </div>
           <div className="field" style={{ width: 90 }}>
-            <label>Qty</label>
+            <label htmlFor="edit-qty">Qty</label>
             <input
+              id="edit-qty"
               type="number"
               min={1}
               className="input"
@@ -649,12 +676,13 @@ function EditOrderModal({
 
         <div className="field">
           <label>Size</label>
-          <div className="pill-group">
+          <div className="pill-group" role="group" aria-label="Edit size">
             {SIZES.map((s) => (
               <button
                 key={s}
                 type="button"
                 className={`choice-pill ${size === s ? "selected" : ""}`}
+                aria-pressed={size === s}
                 onClick={() => setSize(s)}
               >
                 {s}
@@ -665,16 +693,18 @@ function EditOrderModal({
 
         <div className="entry-row">
           <div className="field" style={{ flex: 1 }}>
-            <label>Variant / Garment</label>
+            <label htmlFor="edit-variant">Variant / Garment</label>
             <input
+              id="edit-variant"
               className="input"
               value={variant}
               onChange={(e) => setVariant(e.target.value)}
             />
           </div>
           <div className="field" style={{ flex: 1 }}>
-            <label>Area</label>
+            <label htmlFor="edit-area">Area</label>
             <input
+              id="edit-area"
               className="input"
               list="edit-areas"
               value={area}
@@ -689,8 +719,9 @@ function EditOrderModal({
         </div>
 
         <div className="field">
-          <label>Partial Payment / Note</label>
+          <label htmlFor="edit-paynote">Partial Payment / Note</label>
           <input
+            id="edit-paynote"
             className="input"
             value={paymentNote}
             onChange={(e) => setPaymentNote(e.target.value)}
@@ -698,32 +729,36 @@ function EditOrderModal({
           />
         </div>
 
-        <div className="pill-group">
+        <div className="pill-group" role="group" aria-label="Edit order statuses">
           <button
             type="button"
             className={`toggle-pill ${paid ? "on-paid" : ""}`}
+            aria-pressed={paid}
             onClick={() => setPaid((v) => !v)}
           >
-            <Check size={13} /> Paid
+            <Check size={13} aria-hidden="true" /> Paid
           </button>
           <button
             type="button"
             className={`toggle-pill ${naabot ? "on-naabot" : ""}`}
+            aria-pressed={naabot}
             onClick={() => setNaabot((v) => !v)}
           >
-            <Check size={13} /> Naabot
+            <Check size={13} aria-hidden="true" /> Naabot
           </button>
           <button
             type="button"
             className={`toggle-pill ${claimed ? "on-claimed" : ""}`}
+            aria-pressed={claimed}
             onClick={() => setClaimed((v) => !v)}
           >
-            <Check size={13} /> Claimed
+            <Check size={13} aria-hidden="true" /> Claimed
           </button>
           {order.sentToBossAt && (
             <button
               type="button"
               className="toggle-pill"
+              aria-pressed={clearSent}
               onClick={() => setClearSent((v) => !v)}
             >
               {clearSent ? "Will Reset to Unsent" : "Reset Sent Status"}

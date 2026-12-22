@@ -50,13 +50,13 @@ export function App() {
   const [customerDrawer, setCustomerDrawer] = useState<string | null>(null);
   const [newDesignOpen, setNewDesignOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null);
 
   const toastTimer = useRef<number | null>(null);
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
+  const showToast = useCallback((msg: string, undo?: () => void) => {
+    setToast({ msg, undo });
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
+    toastTimer.current = window.setTimeout(() => setToast(null), undo ? 5000 : 2600);
   }, []);
 
   // Load persisted database from %APPDATA%\GAD-Order-Desk\orders-db.json
@@ -181,11 +181,23 @@ export function App() {
   }
 
   function handleDeleteOrder(orderId: string) {
+    const target = db.orders.find((o) => o.id === orderId);
     persist((prev) => ({
       ...prev,
       orders: prev.orders.filter((o) => o.id !== orderId),
     }));
-    showToast("Order deleted");
+    if (target) {
+      showToast(`Deleted ${target.customerName} (${target.size})`, () => {
+        persist((prev) =>
+          prev.orders.some((o) => o.id === target.id)
+            ? prev
+            : { ...prev, orders: [target, ...prev.orders] }
+        );
+        showToast(`Restored ${target.customerName}`);
+      });
+    } else {
+      showToast("Order deleted");
+    }
   }
 
   function handleCreateBatch(designId: string) {
@@ -280,13 +292,14 @@ export function App() {
         <div className="sidebar-scroll">
           <div>
             <div className="nav-section-label">Workspace</div>
-            <nav className="nav-list">
+            <nav className="nav-list" aria-label="Workspace navigation">
               <button
                 type="button"
                 className={`nav-item ${activeTab === "overview" ? "active" : ""}`}
+                aria-current={activeTab === "overview" ? "page" : undefined}
                 onClick={() => setActiveTab("overview")}
               >
-                <LayoutGrid size={16} />
+                <LayoutGrid size={16} aria-hidden="true" />
                 <span className="nav-item-label">All Active Orders</span>
                 {totalUnsentPieces > 0 && (
                   <span className="nav-badge hot">{totalUnsentPieces}</span>
@@ -295,18 +308,20 @@ export function App() {
               <button
                 type="button"
                 className={`nav-item ${activeTab === "history" ? "active" : ""}`}
+                aria-current={activeTab === "history" ? "page" : undefined}
                 onClick={() => setActiveTab("history")}
               >
-                <History size={16} />
+                <History size={16} aria-hidden="true" />
                 <span className="nav-item-label">Order History</span>
                 <span className="nav-badge">{db.orders.length}</span>
               </button>
               <button
                 type="button"
                 className={`nav-item ${activeTab === "dispatches" ? "active" : ""}`}
+                aria-current={activeTab === "dispatches" ? "page" : undefined}
                 onClick={() => setActiveTab("dispatches")}
               >
-                <Send size={16} />
+                <Send size={16} aria-hidden="true" />
                 <span className="nav-item-label">Dispatch Log</span>
                 {db.dispatches.length > 0 && (
                   <span className="nav-badge">{db.dispatches.length}</span>
@@ -315,9 +330,10 @@ export function App() {
               <button
                 type="button"
                 className={`nav-item ${activeTab === "stats" ? "active" : ""}`}
+                aria-current={activeTab === "stats" ? "page" : undefined}
                 onClick={() => setActiveTab("stats")}
               >
-                <BarChart3 size={16} />
+                <BarChart3 size={16} aria-hidden="true" />
                 <span className="nav-item-label">Stats &amp; Analytics</span>
               </button>
             </nav>
@@ -329,14 +345,15 @@ export function App() {
               <button
                 type="button"
                 className="icon-btn"
-                style={{ width: 22, height: 22 }}
+                style={{ width: 26, height: 26 }}
                 onClick={() => setNewDesignOpen(true)}
                 title="Add custom design"
+                aria-label="Add custom design"
               >
-                <Plus size={13} />
+                <Plus size={14} aria-hidden="true" />
               </button>
             </div>
-            <nav className="nav-list">
+            <nav className="nav-list" aria-label="Design slips">
               {db.designs.map((d) => {
                 const unsent = db.orders
                   .filter((o) => o.designId === d.id && !o.sentToBossAt)
@@ -350,10 +367,12 @@ export function App() {
                     key={d.id}
                     type="button"
                     className={`nav-item ${isActive ? "active" : ""}`}
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => setActiveTab(`design:${d.id}`)}
                   >
                     <span
                       className="design-swatch"
+                      aria-hidden="true"
                       style={{ background: d.palette.accent }}
                     />
                     <span className="nav-item-label">{d.name}</span>
@@ -510,9 +529,18 @@ export function App() {
       )}
 
       {toast && (
-        <div className="toast" role="status">
-          <Check size={15} style={{ color: "var(--accent)" }} />
-          {toast}
+        <div className="toast" role="status" aria-live="polite">
+          <Check size={15} aria-hidden="true" style={{ color: "var(--accent)" }} />
+          <span>{toast.msg}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              className="toast-undo"
+              onClick={() => toast.undo?.()}
+            >
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>
