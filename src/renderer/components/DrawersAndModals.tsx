@@ -74,10 +74,10 @@ export function CustomerHistoryDrawer({
       >
         <div className="modal-header">
           <div>
-            <span className="kpi-label">Customer History</span>
-            <h3 id="customer-drawer-title" style={{ marginTop: 4 }}>
-              {customerName}
-            </h3>
+            <h3 id="customer-drawer-title">{customerName}</h3>
+            <span className="sub-note">
+              {history.length} {history.length === 1 ? "order" : "orders"} across GAD Lifestyle
+            </span>
           </div>
           <button
             type="button"
@@ -89,47 +89,44 @@ export function CustomerHistoryDrawer({
           </button>
         </div>
 
-        <div className="kpi-grid" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
-          <div className="kpi-card" style={{ padding: "12px 14px" }}>
-            <span className="kpi-label">Pieces</span>
-            <span className="kpi-value" style={{ fontSize: "1.5rem" }}>
+        <div className="metric-rail" style={{ gridTemplateColumns: "repeat(3, 1fr)" }}>
+          <div className="metric-cell" style={{ padding: "12px 14px", borderBottom: "none" }}>
+            <span className="metric-label">Pieces</span>
+            <span className="metric-value" style={{ fontSize: "1.45rem" }}>
               {totalPieces}
             </span>
           </div>
-          <div className="kpi-card" style={{ padding: "12px 14px" }}>
-            <span className="kpi-label">Unpaid</span>
-            <span className="kpi-value" style={{ fontSize: "1.5rem", color: "var(--warn-fg)" }}>
+          <div className="metric-cell" style={{ padding: "12px 14px", borderBottom: "none" }}>
+            <span className="metric-label">Unpaid</span>
+            <span className="metric-value" style={{ fontSize: "1.45rem", color: "var(--warn-fg)" }}>
               {unpaid}
             </span>
           </div>
-          <div className="kpi-card" style={{ padding: "12px 14px" }}>
-            <span className="kpi-label">Unclaimed</span>
-            <span className="kpi-value" style={{ fontSize: "1.5rem" }}>
+          <div className="metric-cell" style={{ padding: "12px 14px", borderBottom: "none" }}>
+            <span className="metric-label">Unclaimed</span>
+            <span className="metric-value" style={{ fontSize: "1.45rem" }}>
               {unclaimed}
             </span>
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="drawer-list">
           {history.map((o) => {
             const design = designMap.get(o.designId);
             const batch = batchMap.get(o.batchId);
             return (
-              <div
-                key={o.id}
-                className="card"
-                style={{
-                  padding: "13px 15px",
-                  borderLeft: `3px solid ${design?.palette.accent ?? "#FF3B3B"}`,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 8,
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                  <strong>
-                    {design?.name ?? "Design"} · {batch?.name ?? "Batch"}
-                  </strong>
+              <div key={o.id} className="drawer-row">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span
+                      className="design-swatch"
+                      aria-hidden="true"
+                      style={{ background: design?.palette.accent ?? "var(--accent)" }}
+                    />
+                    <strong>
+                      {design?.name ?? "Design"} · {batch?.name ?? "Batch"}
+                    </strong>
+                  </div>
                   <span className="size-chip">
                     <strong>{o.size}</strong> × {o.qty} ({o.variant})
                   </span>
@@ -287,8 +284,7 @@ export function NewDesignModal({ onClose, onCreate }: NewDesignModalProps) {
             borderColor: accent,
           }}
         >
-          <span className="slip-hero-kicker">Preview Header</span>
-          <h3 style={{ fontSize: "1.3rem" }}>{name.trim() || "New GAD Design"}</h3>
+          <h3 style={{ fontSize: "1.25rem" }}>{name.trim() || "New GAD Design"}</h3>
           <span
             className="total-chip"
             style={{
@@ -297,7 +293,7 @@ export function NewDesignModal({ onClose, onCreate }: NewDesignModalProps) {
               color: contrastForeground(accent),
             }}
           >
-            Batch 1 Accent
+            Batch 1 Preview
           </span>
         </div>
 
@@ -449,32 +445,32 @@ export function ImportExportModal({
           </button>
         </div>
 
-        {/* Backup & Export */}
-        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <strong style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+        {/* Backup & Export (clean hairline section, zero nested card) */}
+        <div className="modal-section">
+          <strong style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--dim)" }}>
             Full Backup &amp; Export
           </strong>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="btn btn-sm" onClick={handleExportJson}>
-              <Download size={13} /> Export JSON Backup
+              <Download size={13} aria-hidden="true" /> Export JSON Backup
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleExportCsv}>
-              <FileSpreadsheet size={13} /> Export All Orders CSV
+              <FileSpreadsheet size={13} aria-hidden="true" /> Export All Orders CSV
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleRestoreJson}>
-              <Upload size={13} /> Restore JSON Backup
+              <Upload size={13} aria-hidden="true" /> Restore JSON Backup
             </button>
           </div>
         </div>
 
         {/* CSV Import from Google Sheets */}
-        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="modal-section">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <strong style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+            <strong style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--dim)" }}>
               Import CSV (Google Sheets)
             </strong>
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleLoadCsvFile}>
-              <Upload size={13} /> Load .csv File
+              <Upload size={13} aria-hidden="true" /> Load .csv File
             </button>
           </div>
 

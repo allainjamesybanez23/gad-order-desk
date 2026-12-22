@@ -76,6 +76,7 @@ export function DesignSlipView({
   const [naabot, setNaabot] = useState(false);
   const [claimed, setClaimed] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [slipFilter, setSlipFilter] = useState<"all" | "unpaid" | "unclaimed" | "unsent">("all");
 
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -103,6 +104,13 @@ export function DesignSlipView({
 
   const summary = useMemo(() => summarizeOrders(batchOrders), [batchOrders]);
   const money = useMemo(() => computeMoney(batchOrders, pricing), [batchOrders, pricing]);
+
+  const visibleOrders = useMemo(() => {
+    if (slipFilter === "unpaid") return batchOrders.filter((o) => !o.paid);
+    if (slipFilter === "unclaimed") return batchOrders.filter((o) => !o.claimed);
+    if (slipFilter === "unsent") return batchOrders.filter((o) => !o.sentToBossAt);
+    return batchOrders;
+  }, [batchOrders, slipFilter]);
 
   const allAreas = useMemo(() => {
     const set = new Set<string>([...COMMON_AREAS, ...areaSuggestions]);
@@ -158,16 +166,16 @@ export function DesignSlipView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, ...slipThemeStyle }}>
-      {/* Per-Design Themed Header */}
+      {/* Per-Design Themed Header (no eyebrow kicker — heading leads directly) */}
       <section className="slip-hero" style={heroStyle}>
         <div className="slip-hero-top">
           <div className="slip-hero-title">
-            <span className="slip-hero-kicker">
-              GAD Order Slip · {currentBatch?.name ?? "Batch 1"}
-              {currentBatch?.status === "archived" ? " (Archived)" : ""}
-            </span>
             <h2>{design.name}</h2>
-            {design.note && <span className="slip-hero-note">{design.note}</span>}
+            <div className="slip-hero-meta">
+              <span>{currentBatch?.name ?? "Batch 1"}</span>
+              {currentBatch?.status === "archived" && <span>· Archived</span>}
+              {design.note && <span>· {design.note}</span>}
+            </div>
           </div>
 
           <div className="slip-hero-actions">
@@ -181,7 +189,7 @@ export function DesignSlipView({
               }}
               onClick={onOpenMessenger}
             >
-              <MessageSquareShare size={15} />
+              <MessageSquareShare size={15} aria-hidden="true" />
               Copy for Messenger
               {summary.unsentPieces > 0 && ` (${summary.unsentPieces})`}
             </button>
@@ -191,7 +199,7 @@ export function DesignSlipView({
               onClick={() => onCreateBatch(design.id)}
               title="Start a new batch for restocks or next drop"
             >
-              <Plus size={13} /> New Batch
+              <Plus size={13} aria-hidden="true" /> New Batch
             </button>
             {currentBatch && (
               <button
@@ -206,11 +214,11 @@ export function DesignSlipView({
               >
                 {currentBatch.status === "archived" ? (
                   <>
-                    <ArchiveRestore size={13} /> Reopen
+                    <ArchiveRestore size={13} aria-hidden="true" /> Reopen
                   </>
                 ) : (
                   <>
-                    <Archive size={13} /> Archive
+                    <Archive size={13} aria-hidden="true" /> Archive
                   </>
                 )}
               </button>
@@ -318,7 +326,7 @@ export function DesignSlipView({
 
           <div className="field">
             <label>Size</label>
-            <div className="pill-group" role="group" aria-label="Select size">
+            <div className="segmented" role="group" aria-label="Select size">
               {SIZES.map((s) => (
                 <button
                   key={s}
@@ -350,23 +358,25 @@ export function DesignSlipView({
         <div className="entry-row">
           <div className="field">
             <label>Garment / Variant</label>
-            <div className="pill-group" role="group" aria-label="Select garment or variant">
-              {VARIANT_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  className={`choice-pill ${
-                    variant.toLowerCase() === preset.toLowerCase() ? "selected" : ""
-                  }`}
-                  aria-pressed={variant.toLowerCase() === preset.toLowerCase()}
-                  onClick={() => setVariant(preset)}
-                >
-                  {preset}
-                </button>
-              ))}
+            <div className="pill-group">
+              <div className="segmented" role="group" aria-label="Select garment or variant">
+                {VARIANT_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`choice-pill ${
+                      variant.toLowerCase() === preset.toLowerCase() ? "selected" : ""
+                    }`}
+                    aria-pressed={variant.toLowerCase() === preset.toLowerCase()}
+                    onClick={() => setVariant(preset)}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
               <input
                 className="input"
-                style={{ width: 130, height: 34, padding: "0 10px" }}
+                style={{ width: 130, height: 35, padding: "0 10px" }}
                 placeholder="Custom (e.g. Free)"
                 value={
                   VARIANT_PRESETS.some((p) => p.toLowerCase() === variant.toLowerCase())
@@ -455,10 +465,48 @@ export function DesignSlipView({
 
       {/* Batch Orders Table */}
       <section className="table-wrap">
+        {batchOrders.length > 0 && (
+          <div className="table-toolbar">
+            <div className="segmented" role="group" aria-label="Filter orders in this batch">
+              {(
+                [
+                  ["all", `All (${batchOrders.length})`],
+                  ["unpaid", `Unpaid (${summary.unpaidCount})`],
+                  ["unclaimed", `Unclaimed (${summary.unclaimedCount})`],
+                  ["unsent", `Unsent (${summary.unsentCount})`],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`choice-pill ${slipFilter === key ? "selected" : ""}`}
+                  aria-pressed={slipFilter === key}
+                  onClick={() => setSlipFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span style={{ fontSize: 12, color: "var(--dim)" }}>
+              Showing {visibleOrders.length} of {batchOrders.length} orders
+            </span>
+          </div>
+        )}
         {batchOrders.length === 0 ? (
           <div className="empty-state">
             <strong>No orders in {design.name} ({currentBatch?.name})</strong>
             <span>Type a customer name above and press Enter to start logging orders.</span>
+          </div>
+        ) : visibleOrders.length === 0 ? (
+          <div className="empty-state">
+            <strong>No {slipFilter} orders in {currentBatch?.name}</strong>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setSlipFilter("all")}
+            >
+              Show All Orders
+            </button>
           </div>
         ) : (
           <div className="table-scroll">
@@ -478,7 +526,7 @@ export function DesignSlipView({
                 </tr>
               </thead>
               <tbody>
-                {batchOrders.map((order) => (
+                {visibleOrders.map((order) => (
                   <tr key={order.id}>
                     <td>
                       <button

@@ -40,66 +40,61 @@ export function OverviewView({
         </div>
       </div>
 
-      <section className="kpi-grid">
-        <div className="kpi-card">
-          <span className="kpi-label">Unsent to Boss</span>
-          <span className="kpi-value" style={{ color: "var(--accent)" }}>
+      <section className="metric-rail" aria-label="Order desk overview metrics">
+        <div className="metric-cell">
+          <span className="metric-label">Unsent to Boss</span>
+          <span className="metric-value" style={{ color: "var(--accent)" }}>
             {stats.unsentPieces}
           </span>
-          <span className="kpi-sub">{stats.unsentOrders} orders ready to copy</span>
+          <span className="metric-sub">
+            {stats.unsentOrders} {stats.unsentOrders === 1 ? "order" : "orders"} ready to copy
+          </span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">My Commission</span>
-          <span className="kpi-value" style={{ color: "var(--ok-fg)" }}>
+        <div className="metric-cell">
+          <span className="metric-label">My Commission</span>
+          <span className="metric-value" style={{ color: "var(--ok-fg)" }}>
             {formatPeso(stats.money.commission)}
           </span>
-          <span className="kpi-sub">
+          <span className="metric-sub">
             {formatPeso(stats.money.collectedCommission)} paid ·{" "}
             {formatPeso(stats.money.uncollectedCommission)} pending
           </span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Gross Sales</span>
-          <span className="kpi-value">{formatPeso(stats.money.grossSales)}</span>
-          <span className="kpi-sub">
-            Boss remit: {formatPeso(stats.money.bossRemit)} ({stats.allTimePieces} pcs)
+        <div className="metric-cell">
+          <span className="metric-label">Gross Sales</span>
+          <span className="metric-value">{formatPeso(stats.money.grossSales)}</span>
+          <span className="metric-sub">
+            Boss: {formatPeso(stats.money.bossRemit)} · {stats.allTimePieces} pcs
           </span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Unpaid Orders</span>
-          <span className="kpi-value" style={{ color: "var(--warn-fg)" }}>
+        <div className="metric-cell">
+          <span className="metric-label">Unpaid</span>
+          <span className="metric-value" style={{ color: "var(--warn-fg)" }}>
             {stats.unpaidOrders}
           </span>
-          <span className="kpi-sub">
+          <span className="metric-sub">
             {formatPeso(stats.money.uncollectedGross)} to collect
           </span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Not Yet Naabot</span>
-          <span className="kpi-value" style={{ color: "var(--info-fg)" }}>
+        <div className="metric-cell">
+          <span className="metric-label">Not Naabot</span>
+          <span className="metric-value" style={{ color: "var(--info-fg)" }}>
             {stats.notArrivedOrders}
           </span>
-          <span className="kpi-sub">In production / transit</span>
+          <span className="metric-sub">In production / transit</span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Unclaimed</span>
-          <span className="kpi-value">{stats.unclaimedOrders}</span>
-          <span className="kpi-sub">Ready or pending release</span>
+        <div className="metric-cell">
+          <span className="metric-label">Unclaimed</span>
+          <span className="metric-value">{stats.unclaimedOrders}</span>
+          <span className="metric-sub">Pending release</span>
         </div>
       </section>
 
       <section>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 12,
-          }}
-        >
-          <h3 style={{ fontSize: "1.15rem" }}>Signature &amp; Custom Design Slips</h3>
+        <div className="section-header">
+          <h3>Signature &amp; Custom Design Slips</h3>
           <span style={{ fontSize: 12, color: "var(--dim)" }}>
-            Click any design to open its order slip
+            Select a design to log orders
           </span>
         </div>
 
@@ -126,20 +121,23 @@ export function OverviewView({
                 className="design-tile"
                 onClick={() => onSelectDesign(design.id)}
               >
-                <span
-                  className="design-tile-bar"
-                  style={{ background: design.palette.accent }}
-                />
                 <div
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
-                    alignItems: "flex-start",
+                    alignItems: "center",
                     gap: 8,
                     width: "100%",
                   }}
                 >
-                  <strong style={{ fontSize: 15, lineHeight: 1.2 }}>{design.name}</strong>
+                  <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
+                    <span
+                      className="design-swatch"
+                      aria-hidden="true"
+                      style={{ background: design.palette.accent }}
+                    />
+                    <strong style={{ fontSize: 15, lineHeight: 1.2 }}>{design.name}</strong>
+                  </div>
                   {unsentPieces > 0 && (
                     <span
                       className="nav-badge"
@@ -227,8 +225,8 @@ export function StatsAnalyticsView({
         </div>
       </div>
 
-      {/* Revenue & Commission Breakdown */}
-      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Revenue & Commission Ledger (zero nested cards) */}
+      <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 14, paddingBottom: 0 }}>
         <div
           style={{
             display: "flex",
@@ -239,7 +237,7 @@ export function StatsAnalyticsView({
           }}
         >
           <div>
-            <h3 style={{ fontSize: "1.15rem" }}>Revenue &amp; Commission</h3>
+            <h3 style={{ fontSize: "1.1rem" }}>Revenue &amp; Commission</h3>
             <span className="sub-note">
               Selling at {formatPeso(stats.money.unitPrice)}/pc ({formatPeso(db.pricing.basePrice)}{" "}
               boss + {formatPeso(db.pricing.commission)} commission)
@@ -301,38 +299,38 @@ export function StatsAnalyticsView({
           </div>
         </div>
 
-        <div className="kpi-grid">
-          <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
-            <span className="kpi-label">My Total Commission</span>
-            <span className="kpi-value" style={{ color: "var(--ok-fg)" }}>
+        <div className="ledger-band" style={{ borderBottom: "none" }}>
+          <div className="metric-cell">
+            <span className="metric-label">My Total Commission</span>
+            <span className="metric-value" style={{ color: "var(--ok-fg)" }}>
               {formatPeso(stats.money.commission)}
             </span>
-            <span className="kpi-sub">
+            <span className="metric-sub">
               Collected: {formatPeso(stats.money.collectedCommission)} · Pending:{" "}
               {formatPeso(stats.money.uncollectedCommission)}
             </span>
           </div>
-          <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
-            <span className="kpi-label">This Month Commission</span>
-            <span className="kpi-value" style={{ color: "var(--accent)" }}>
+          <div className="metric-cell">
+            <span className="metric-label">This Month Commission</span>
+            <span className="metric-value" style={{ color: "var(--accent)" }}>
               {formatPeso(stats.thisMonthMoney.commission)}
             </span>
-            <span className="kpi-sub">
+            <span className="metric-sub">
               {stats.thisMonthMoney.billablePieces} billable pcs ({formatPeso(stats.thisMonthMoney.grossSales)} sales)
             </span>
           </div>
-          <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
-            <span className="kpi-label">Total Gross Sales</span>
-            <span className="kpi-value">{formatPeso(stats.money.grossSales)}</span>
-            <span className="kpi-sub">
+          <div className="metric-cell">
+            <span className="metric-label">Total Gross Sales</span>
+            <span className="metric-value">{formatPeso(stats.money.grossSales)}</span>
+            <span className="metric-sub">
               Collected: {formatPeso(stats.money.collectedGross)} · Unpaid:{" "}
               {formatPeso(stats.money.uncollectedGross)}
             </span>
           </div>
-          <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
-            <span className="kpi-label">Remit to Boss</span>
-            <span className="kpi-value">{formatPeso(stats.money.bossRemit)}</span>
-            <span className="kpi-sub">
+          <div className="metric-cell">
+            <span className="metric-label">Remit to Boss</span>
+            <span className="metric-value">{formatPeso(stats.money.bossRemit)}</span>
+            <span className="metric-sub">
               Collected: {formatPeso(stats.money.collectedBoss)} ({stats.money.billablePieces} pcs ×{" "}
               {formatPeso(db.pricing.basePrice)})
             </span>
@@ -340,45 +338,45 @@ export function StatsAnalyticsView({
         </div>
       </section>
 
-      {/* KPI Row */}
-      <section className="kpi-grid">
-        <div className="kpi-card">
-          <span className="kpi-label">All-Time Pieces</span>
-          <span className="kpi-value">{stats.allTimePieces}</span>
-          <span className="kpi-sub">{stats.allTimeOrders} total orders</span>
+      {/* Fulfillment Scoreboard Rail */}
+      <section className="metric-rail" aria-label="Volume and fulfillment summary">
+        <div className="metric-cell">
+          <span className="metric-label">All-Time Pieces</span>
+          <span className="metric-value">{stats.allTimePieces}</span>
+          <span className="metric-sub">{stats.allTimeOrders} total orders</span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">This Month</span>
-          <span className="kpi-value" style={{ color: "var(--accent)" }}>
+        <div className="metric-cell">
+          <span className="metric-label">This Month</span>
+          <span className="metric-value" style={{ color: "var(--accent)" }}>
             {stats.thisMonthPieces}
           </span>
-          <span className="kpi-sub">{stats.thisMonthOrders} orders this month</span>
+          <span className="metric-sub">{stats.thisMonthOrders} orders this month</span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Pending Payment</span>
-          <span className="kpi-value" style={{ color: "var(--warn-fg)" }}>
+        <div className="metric-cell">
+          <span className="metric-label">Pending Payment</span>
+          <span className="metric-value" style={{ color: "var(--warn-fg)" }}>
             {stats.unpaidOrders}
           </span>
-          <span className="kpi-sub">Unpaid orders</span>
+          <span className="metric-sub">Unpaid orders</span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Not Yet Naabot</span>
-          <span className="kpi-value" style={{ color: "var(--info-fg)" }}>
+        <div className="metric-cell">
+          <span className="metric-label">Not Yet Naabot</span>
+          <span className="metric-value" style={{ color: "var(--info-fg)" }}>
             {stats.notArrivedOrders}
           </span>
-          <span className="kpi-sub">Awaiting arrival</span>
+          <span className="metric-sub">Awaiting arrival</span>
         </div>
-        <div className="kpi-card">
-          <span className="kpi-label">Unclaimed</span>
-          <span className="kpi-value">{stats.unclaimedOrders}</span>
-          <span className="kpi-sub">Not yet claimed</span>
+        <div className="metric-cell">
+          <span className="metric-label">Unclaimed</span>
+          <span className="metric-value">{stats.unclaimedOrders}</span>
+          <span className="metric-sub">Not yet claimed</span>
         </div>
       </section>
 
       <div className="grid-2">
         {/* Orders per Design Bar Chart + Ranking */}
         <section
-          className="card"
+          className="panel"
           aria-label="Best-selling designs chart"
           style={{ display: "flex", flexDirection: "column", gap: 14 }}
         >
@@ -431,7 +429,7 @@ export function StatsAnalyticsView({
 
         {/* Size Distribution Forecast */}
         <section
-          className="card"
+          className="panel"
           aria-label="Size distribution chart"
           style={{ display: "flex", flexDirection: "column", gap: 14 }}
         >
@@ -496,7 +494,7 @@ export function StatsAnalyticsView({
 
       <div className="grid-2">
         {/* Top / Repeat Customers Leaderboard */}
-        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <h3 style={{ fontSize: "1.1rem" }}>Top &amp; Repeat Customers</h3>
           {stats.topCustomers.length === 0 ? (
             <span style={{ color: "var(--muted)" }}>No customers logged yet.</span>
@@ -541,7 +539,7 @@ export function StatsAnalyticsView({
         </section>
 
         {/* Batch-over-Batch History per Design */}
-        <section className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <h3 style={{ fontSize: "1.1rem" }}>Batch-over-Batch History</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {stats.perDesign

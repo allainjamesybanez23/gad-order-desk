@@ -501,7 +501,7 @@ export function DispatchHistoryView({
       </div>
 
       {sorted.length === 0 ? (
-        <div className="card empty-state">
+        <div className="panel empty-state">
           <strong>No dispatches sent yet</strong>
           <span>
             Use "Copy for Messenger" on any design slip or Overview and mark orders as sent to keep
@@ -511,7 +511,7 @@ export function DispatchHistoryView({
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {sorted.map((rec) => (
-            <article key={rec.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <article key={rec.id} className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div
                 style={{
                   display: "flex",
