@@ -18,7 +18,7 @@ npm test          # Run unit & persistence tests
 npm run typecheck # TypeScript strict check
 npm run build     # Typecheck + generate icons + Vite bundle
 npm run start     # Launch Electron desktop app
-npm run build:exe # Build standalone portable release/GAD-Order-Desk-vX.Y.Z.exe
+npm run build:exe # Build Windows NSIS installer release/GAD-Order-Desk-vX.Y.Z.exe (creates Desktop & Start Menu shortcuts)
 ```
 
 ## Release & Automatic Version Incrementing Rule

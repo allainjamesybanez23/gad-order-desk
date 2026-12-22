@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "build": "npm run typecheck && npm run icons && vite build",
-    "build:exe": "npm run build && electron-builder --win portable --x64 --publish never",
+    "build:exe": "npm run build && electron-builder --win nsis --x64 --publish never",
     "release:patch": "node scripts/release.mjs patch",
     "release:minor": "node scripts/release.mjs minor",
     "release:major": "node scripts/release.mjs major"
@@ -52,7 +52,7 @@
     "win": {
       "icon": "build/icon.ico",
       "target": [
-        "portable"
+        "nsis"
       ],
       "signtoolOptions": {
         "signingHashAlgorithms": [
@@ -60,8 +60,15 @@
         ]
       }
     },
-    "portable": {
-      "artifactName": "GAD-Order-Desk-v${version}.exe"
+    "nsis": {
+      "artifactName": "GAD-Order-Desk-v${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GAD Order Desk",
+      "runAfterFinish": true
     }
   }
 }
