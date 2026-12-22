@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { createRequire } from "node:module";
 import {
+  computeMoney,
   computeStats,
   createOrderRecord,
   createSeedDB,
@@ -246,4 +247,65 @@ test("atomic JSON store persists across restart and recovers from backup", () =>
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("computeMoney calculates ₱400 boss remit + ₱50 commission and excludes Free items", () => {
+  const db = createSeedDB("2026-12-22T01:00:00.000Z");
+  const d0 = db.designs[0];
+  const b0 = db.batches.find((b) => b.designId === d0.id)!;
+
+  const orders = [
+    createOrderRecord({
+      designId: d0.id,
+      batchId: b0.id,
+      customerName: "Paid Buyer",
+      size: "M",
+      qty: 2,
+      variant: "Jersey",
+      area: "Cebu",
+      paid: true,
+      paymentNote: "",
+      naabot: false,
+      claimed: false,
+    }),
+    createOrderRecord({
+      designId: d0.id,
+      batchId: b0.id,
+      customerName: "Unpaid Buyer",
+      size: "L",
+      qty: 1,
+      variant: "Sleeves",
+      area: "Inab",
+      paid: false,
+      paymentNote: "",
+      naabot: false,
+      claimed: false,
+    }),
+    createOrderRecord({
+      designId: d0.id,
+      batchId: b0.id,
+      customerName: "Ybanez",
+      size: "M",
+      qty: 2,
+      variant: "Free",
+      area: "",
+      paid: true,
+      paymentNote: "",
+      naabot: true,
+      claimed: true,
+    }),
+  ];
+
+  const money = computeMoney(orders, db.pricing);
+  assert.equal(money.billablePieces, 3);
+  assert.equal(money.freePieces, 2);
+  assert.equal(money.unitPrice, 450);
+  assert.equal(money.grossSales, 1350);
+  assert.equal(money.bossRemit, 1200);
+  assert.equal(money.commission, 150);
+  assert.equal(money.collectedGross, 900);
+  assert.equal(money.collectedBoss, 800);
+  assert.equal(money.collectedCommission, 100);
+  assert.equal(money.uncollectedGross, 450);
+  assert.equal(money.uncollectedCommission, 50);
 });

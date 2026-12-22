@@ -16,17 +16,25 @@ import {
   Design,
   Order,
   OrderInput,
+  PricingConfig,
   SIZES,
   SizeCode,
   VARIANT_PRESETS,
 } from "../../shared/types";
-import { formatDateTime, isLightHex, summarizeOrders } from "../../shared/domain";
+import {
+  computeMoney,
+  formatDateTime,
+  formatPeso,
+  isLightHex,
+  summarizeOrders,
+} from "../../shared/domain";
 
 interface DesignSlipViewProps {
   design: Design;
   batches: Batch[];
   activeBatchId: string;
   orders: Order[];
+  pricing: PricingConfig;
   customerSuggestions: string[];
   areaSuggestions: string[];
   onSelectBatch: (batchId: string) => void;
@@ -44,6 +52,7 @@ export function DesignSlipView({
   batches,
   activeBatchId,
   orders,
+  pricing,
   customerSuggestions,
   areaSuggestions,
   onSelectBatch,
@@ -92,6 +101,7 @@ export function DesignSlipView({
   );
 
   const summary = useMemo(() => summarizeOrders(batchOrders), [batchOrders]);
+  const money = useMemo(() => computeMoney(batchOrders, pricing), [batchOrders, pricing]);
 
   const allAreas = useMemo(() => {
     const set = new Set<string>([...COMMON_AREAS, ...areaSuggestions]);
@@ -267,6 +277,17 @@ export function DesignSlipView({
           </span>
           <span>
             Unsent: <strong>{summary.unsentPieces} pcs</strong>
+          </span>
+          <span style={{ color: "var(--line-strong)" }}>|</span>
+          <span>
+            Sales: <strong>{formatPeso(money.grossSales)}</strong>
+          </span>
+          <span>
+            Boss: <strong>{formatPeso(money.bossRemit)}</strong>
+          </span>
+          <span>
+            My Comm:{" "}
+            <strong style={{ color: "#86efac" }}>{formatPeso(money.commission)}</strong>
           </span>
         </div>
       </section>

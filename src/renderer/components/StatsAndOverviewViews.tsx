@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { MessageSquareShare, Plus } from "lucide-react";
-import { OrderDeskDB, SIZES } from "../../shared/types";
-import { computeStats } from "../../shared/domain";
+import { OrderDeskDB, PricingConfig, SIZES } from "../../shared/types";
+import { computeStats, formatPeso } from "../../shared/domain";
 
 interface OverviewViewProps {
   db: OrderDeskDB;
@@ -49,16 +49,30 @@ export function OverviewView({
           <span className="kpi-sub">{stats.unsentOrders} orders ready to copy</span>
         </div>
         <div className="kpi-card">
-          <span className="kpi-label">Total Pieces</span>
-          <span className="kpi-value">{stats.allTimePieces}</span>
-          <span className="kpi-sub">{stats.allTimeOrders} orders logged</span>
+          <span className="kpi-label">My Commission</span>
+          <span className="kpi-value" style={{ color: "#86efac" }}>
+            {formatPeso(stats.money.commission)}
+          </span>
+          <span className="kpi-sub">
+            {formatPeso(stats.money.collectedCommission)} paid ·{" "}
+            {formatPeso(stats.money.uncollectedCommission)} pending
+          </span>
+        </div>
+        <div className="kpi-card">
+          <span className="kpi-label">Gross Sales</span>
+          <span className="kpi-value">{formatPeso(stats.money.grossSales)}</span>
+          <span className="kpi-sub">
+            Boss remit: {formatPeso(stats.money.bossRemit)} ({stats.allTimePieces} pcs)
+          </span>
         </div>
         <div className="kpi-card">
           <span className="kpi-label">Unpaid Orders</span>
           <span className="kpi-value" style={{ color: "#fbbf24" }}>
             {stats.unpaidOrders}
           </span>
-          <span className="kpi-sub">Awaiting payment</span>
+          <span className="kpi-sub">
+            {formatPeso(stats.money.uncollectedGross)} to collect
+          </span>
         </div>
         <div className="kpi-card">
           <span className="kpi-label">Not Yet Naabot</span>
@@ -171,9 +185,14 @@ export function OverviewView({
 interface StatsViewProps {
   db: OrderDeskDB;
   onSelectCustomer: (name: string) => void;
+  onUpdatePricing: (pricing: PricingConfig) => void;
 }
 
-export function StatsAnalyticsView({ db, onSelectCustomer }: StatsViewProps) {
+export function StatsAnalyticsView({
+  db,
+  onSelectCustomer,
+  onUpdatePricing,
+}: StatsViewProps) {
   const stats = useMemo(() => computeStats(db), [db]);
   const [sizeScope, setSizeScope] = useState<string>("all");
 
@@ -203,6 +222,119 @@ export function StatsAnalyticsView({ db, onSelectCustomer }: StatsViewProps) {
           </p>
         </div>
       </div>
+
+      {/* Revenue & Commission Breakdown */}
+      <section className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <div>
+            <h3 style={{ fontSize: "1.15rem" }}>Revenue &amp; Commission</h3>
+            <span className="sub-note">
+              Selling at {formatPeso(stats.money.unitPrice)}/pc ({formatPeso(db.pricing.basePrice)}{" "}
+              boss + {formatPeso(db.pricing.commission)} commission)
+              {stats.money.freePieces > 0
+                ? ` · ${stats.money.freePieces} free pcs excluded`
+                : ""}
+            </span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <label
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 12,
+                color: "var(--muted)",
+              }}
+            >
+              Base (₱)
+              <input
+                type="number"
+                min={0}
+                className="input"
+                style={{ width: 82, padding: "5px 8px", fontSize: 13 }}
+                value={db.pricing.basePrice}
+                onChange={(e) =>
+                  onUpdatePricing({
+                    ...db.pricing,
+                    basePrice: Math.max(0, parseInt(e.target.value || "0", 10) || 0),
+                  })
+                }
+              />
+            </label>
+            <label
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 12,
+                color: "var(--muted)",
+              }}
+            >
+              Commission (₱)
+              <input
+                type="number"
+                min={0}
+                className="input"
+                style={{ width: 74, padding: "5px 8px", fontSize: 13 }}
+                value={db.pricing.commission}
+                onChange={(e) =>
+                  onUpdatePricing({
+                    ...db.pricing,
+                    commission: Math.max(0, parseInt(e.target.value || "0", 10) || 0),
+                  })
+                }
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="kpi-grid">
+          <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
+            <span className="kpi-label">My Total Commission</span>
+            <span className="kpi-value" style={{ color: "#86efac" }}>
+              {formatPeso(stats.money.commission)}
+            </span>
+            <span className="kpi-sub">
+              Collected: {formatPeso(stats.money.collectedCommission)} · Pending:{" "}
+              {formatPeso(stats.money.uncollectedCommission)}
+            </span>
+          </div>
+          <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
+            <span className="kpi-label">This Month Commission</span>
+            <span className="kpi-value" style={{ color: "var(--accent)" }}>
+              {formatPeso(stats.thisMonthMoney.commission)}
+            </span>
+            <span className="kpi-sub">
+              {stats.thisMonthMoney.billablePieces} billable pcs ({formatPeso(stats.thisMonthMoney.grossSales)} sales)
+            </span>
+          </div>
+          <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
+            <span className="kpi-label">Total Gross Sales</span>
+            <span className="kpi-value">{formatPeso(stats.money.grossSales)}</span>
+            <span className="kpi-sub">
+              Collected: {formatPeso(stats.money.collectedGross)} · Unpaid:{" "}
+              {formatPeso(stats.money.uncollectedGross)}
+            </span>
+          </div>
+          <div className="kpi-card" style={{ background: "var(--surface-2)" }}>
+            <span className="kpi-label">Remit to Boss</span>
+            <span className="kpi-value">{formatPeso(stats.money.bossRemit)}</span>
+            <span className="kpi-sub">
+              Collected: {formatPeso(stats.money.collectedBoss)} ({stats.money.billablePieces} pcs ×{" "}
+              {formatPeso(db.pricing.basePrice)})
+            </span>
+          </div>
+        </div>
+      </section>
 
       {/* KPI Row */}
       <section className="kpi-grid">
@@ -245,7 +377,11 @@ export function StatsAnalyticsView({ db, onSelectCustomer }: StatsViewProps) {
           <h3 style={{ fontSize: "1.1rem" }}>Best-Selling Designs</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {stats.perDesign.map((item, idx) => (
-              <div key={item.design.id} className="bar-row">
+              <div
+                key={item.design.id}
+                className="bar-row"
+                style={{ gridTemplateColumns: "160px 1fr 122px" }}
+              >
                 <div
                   style={{
                     overflow: "hidden",
@@ -267,7 +403,12 @@ export function StatsAnalyticsView({ db, onSelectCustomer }: StatsViewProps) {
                     }}
                   />
                 </div>
-                <strong style={{ textAlign: "right" }}>{item.totalPieces} pcs</strong>
+                <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  <strong>{item.totalPieces} pcs</strong>
+                  <span style={{ color: "#86efac", fontSize: 11.5, marginLeft: 6 }}>
+                    {formatPeso(item.money.commission)}
+                  </span>
+                </div>
               </div>
             ))}
           </div>
@@ -399,7 +540,10 @@ export function StatsAnalyticsView({ db, onSelectCustomer }: StatsViewProps) {
                     {item.batches.map((b) => (
                       <span key={b.batch.id} className="size-chip">
                         {b.batch.name}: <strong>{b.pieces} pcs</strong>
-                        <span style={{ color: "var(--dim)", marginLeft: 3 }}>
+                        <span style={{ color: "#86efac", marginLeft: 4 }}>
+                          {formatPeso(b.money.commission)}
+                        </span>
+                        <span style={{ color: "var(--dim)", marginLeft: 4 }}>
                           ({b.paidCount}/{b.orderCount} paid)
                         </span>
                       </span>

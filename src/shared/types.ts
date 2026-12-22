@@ -76,8 +76,19 @@ export interface DispatchRecord {
   text: string;
 }
 
+export interface PricingConfig {
+  basePrice: number;  // Cost remitted to boss per piece (default ₱400)
+  commission: number; // Your markup/commission per piece (default ₱50)
+}
+
+export const DEFAULT_PRICING: PricingConfig = {
+  basePrice: 400,
+  commission: 50,
+};
+
 export interface OrderDeskDB {
   schemaVersion: 1;
+  pricing: PricingConfig;
   designs: Design[];
   batches: Batch[];
   orders: Order[];

@@ -17,6 +17,7 @@ import {
   Order,
   OrderDeskDB,
   OrderInput,
+  PricingConfig,
 } from "../shared/types";
 import { createOrderRecord, createSeedDB, makeId, normalizeDB } from "../shared/domain";
 import { DesignSlipView } from "./components/DesignSlipView";
@@ -429,6 +430,9 @@ export function App() {
           <StatsAnalyticsView
             db={db}
             onSelectCustomer={(name) => setCustomerDrawer(name)}
+            onUpdatePricing={(pricing: PricingConfig) =>
+              persist((prev) => ({ ...prev, pricing }))
+            }
           />
         ) : activeDesign ? (
           <DesignSlipView
@@ -436,6 +440,7 @@ export function App() {
             batches={db.batches.filter((b) => b.designId === activeDesign.id)}
             activeBatchId={activeDesignBatch?.id ?? ""}
             orders={db.orders}
+            pricing={db.pricing}
             customerSuggestions={customerSuggestions}
             areaSuggestions={areaSuggestions}
             onSelectBatch={(batchId) =>

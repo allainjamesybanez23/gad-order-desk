@@ -1,5 +1,6 @@
 import {
   Batch,
+  DEFAULT_PRICING,
   Design,
   DispatchRecord,
   MessengerFormat,
@@ -7,6 +8,7 @@ import {
   Order,
   OrderDeskDB,
   OrderInput,
+  PricingConfig,
   SIGNATURE_DESIGNS,
   SIZES,
   SizeCode,
@@ -57,10 +59,22 @@ export function createSeedDB(now = new Date().toISOString()): OrderDeskDB {
   }));
   return {
     schemaVersion: 1,
+    pricing: { ...DEFAULT_PRICING },
     designs,
     batches,
     orders: [],
     dispatches: [],
+  };
+}
+
+export function normalizePricing(raw: unknown): PricingConfig {
+  if (!raw || typeof raw !== "object") return { ...DEFAULT_PRICING };
+  const p = raw as Partial<PricingConfig>;
+  const basePrice = Number(p.basePrice);
+  const commission = Number(p.commission);
+  return {
+    basePrice: Number.isFinite(basePrice) && basePrice >= 0 ? Math.round(basePrice) : DEFAULT_PRICING.basePrice,
+    commission: Number.isFinite(commission) && commission >= 0 ? Math.round(commission) : DEFAULT_PRICING.commission,
   };
 }
 
@@ -121,6 +135,7 @@ export function normalizeDB(raw: unknown): OrderDeskDB {
 
   return {
     schemaVersion: 1,
+    pricing: normalizePricing(obj.pricing),
     designs,
     batches,
     orders,
@@ -205,6 +220,67 @@ export interface SlipSummary {
 export function isDefaultVariant(variant: string): boolean {
   const v = variant.trim().toLowerCase();
   return v === "" || v === "jersey";
+}
+
+export function isFreeVariant(variant: string): boolean {
+  return variant.trim().toLowerCase() === "free";
+}
+
+export function formatPeso(amount: number): string {
+  return `₱${Math.round(amount).toLocaleString("en-US")}`;
+}
+
+export interface MoneySummary {
+  billablePieces: number;
+  freePieces: number;
+  unitPrice: number;
+  grossSales: number;
+  bossRemit: number;
+  commission: number;
+  collectedGross: number;
+  collectedBoss: number;
+  collectedCommission: number;
+  uncollectedGross: number;
+  uncollectedCommission: number;
+}
+
+export function computeMoney(
+  orders: Order[],
+  pricing: PricingConfig = DEFAULT_PRICING
+): MoneySummary {
+  const base = Math.max(0, Number(pricing.basePrice) || 0);
+  const comm = Math.max(0, Number(pricing.commission) || 0);
+  const unitPrice = base + comm;
+
+  let billablePieces = 0;
+  let freePieces = 0;
+  let paidBillablePieces = 0;
+
+  for (const o of orders) {
+    const qty = Math.max(1, Number(o.qty) || 1);
+    if (isFreeVariant(o.variant)) {
+      freePieces += qty;
+      continue;
+    }
+    billablePieces += qty;
+    if (o.paid) paidBillablePieces += qty;
+  }
+
+  const unpaidBillablePieces = billablePieces - paidBillablePieces;
+
+  return {
+    billablePieces,
+    freePieces,
+    unitPrice,
+    grossSales: billablePieces * unitPrice,
+    bossRemit: billablePieces * base,
+    commission: billablePieces * comm,
+    collectedGross: paidBillablePieces * unitPrice,
+    collectedBoss: paidBillablePieces * base,
+    collectedCommission: paidBillablePieces * comm,
+    uncollectedGross: unpaidBillablePieces * unitPrice,
+    uncollectedCommission: unpaidBillablePieces * comm,
+  };
 }
 
 export function summarizeOrders(orders: Order[]): SlipSummary {
@@ -442,6 +518,7 @@ export interface DesignStat {
   totalPieces: number;
   orderCount: number;
   unsentPieces: number;
+  money: MoneySummary;
   sizeCounts: Record<SizeCode, number>;
   batches: {
     batch: Batch;
@@ -449,6 +526,7 @@ export interface DesignStat {
     orderCount: number;
     paidCount: number;
     claimedCount: number;
+    money: MoneySummary;
   }[];
 }
 
@@ -462,6 +540,8 @@ export interface DashboardStats {
   unclaimedOrders: number;
   unsentOrders: number;
   unsentPieces: number;
+  money: MoneySummary;
+  thisMonthMoney: MoneySummary;
   overallSizes: Record<SizeCode, number>;
   perDesign: DesignStat[];
   topCustomers: CustomerSummary[];
@@ -488,6 +568,9 @@ export function computeStats(db: OrderDeskDB, now: Date = new Date()): Dashboard
   const designMap = new Map(db.designs.map((d) => [d.id, d]));
   const customerMap = new Map<string, CustomerSummary>();
 
+  const pricing = normalizePricing(db.pricing);
+  const thisMonthOrderList: Order[] = [];
+
   for (const o of db.orders) {
     const qty = Math.max(1, o.qty || 1);
     allTimePieces += qty;
@@ -497,6 +580,7 @@ export function computeStats(db: OrderDeskDB, now: Date = new Date()): Dashboard
     if (d.getFullYear() === year && d.getMonth() === month) {
       thisMonthOrders += 1;
       thisMonthPieces += qty;
+      thisMonthOrderList.push(o);
     }
 
     if (!o.paid) unpaidOrders += 1;
@@ -555,6 +639,7 @@ export function computeStats(db: OrderDeskDB, now: Date = new Date()): Dashboard
             orderCount: bOrders.length,
             paidCount: bOrders.filter((o) => o.paid).length,
             claimedCount: bOrders.filter((o) => o.claimed).length,
+            money: computeMoney(bOrders, pricing),
           };
         });
 
@@ -563,6 +648,7 @@ export function computeStats(db: OrderDeskDB, now: Date = new Date()): Dashboard
         totalPieces,
         orderCount: dOrders.length,
         unsentPieces: unsent,
+        money: computeMoney(dOrders, pricing),
         sizeCounts,
         batches: dBatches,
       };
@@ -583,6 +669,8 @@ export function computeStats(db: OrderDeskDB, now: Date = new Date()): Dashboard
     unclaimedOrders,
     unsentOrders,
     unsentPieces,
+    money: computeMoney(db.orders, pricing),
+    thisMonthMoney: computeMoney(thisMonthOrderList, pricing),
     overallSizes,
     perDesign,
     topCustomers,
